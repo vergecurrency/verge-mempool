@@ -97,17 +97,21 @@ export function createVergeIndexedBlockFeeLookup(restUrl: string) {
     const cached = cache.get(block.id);
     if (cached) { return cached; }
     if (!/^[0-9a-f]{64}$/.test(block.id)) { return Promise.resolve(undefined); }
-    const lookup = (async () => {
-      const base = new URL(restUrl);
-      if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1' || !base.port || base.username || base.password) {
+    const lookup = (async (): Promise<number | undefined> => {
+      try {
+        const base = new URL(restUrl);
+        if (base.protocol !== 'http:' || base.hostname !== '127.0.0.1' || !base.port || base.username || base.password) {
+          return undefined;
+        }
+        const url = new URL(`/internal/block/${block.id}/txs`, base);
+        const { data } = await axios.get<IEsploraApi.Transaction[]>(url.href, {
+          timeout: 5000, proxy: false, maxRedirects: 0,
+        });
+        return sumIndexedBlockFees(block, data);
+      } catch {
         return undefined;
       }
-      const url = new URL(`/internal/block/${block.id}/txs`, base);
-      const { data } = await axios.get<IEsploraApi.Transaction[]>(url.href, {
-        timeout: 5000, proxy: false, maxRedirects: 0,
-      });
-      return sumIndexedBlockFees(block, data);
-    })().catch(() => undefined).then(total => {
+    })().then(total => {
       if (total === undefined && cache.get(block.id) === lookup) { cache.delete(block.id); }
       return total;
     });
