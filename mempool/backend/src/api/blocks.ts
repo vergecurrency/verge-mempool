@@ -45,10 +45,11 @@ import { isVerge, rpcCoinToAtomic } from './verge/runtime';
 import { safeAtomicNumber } from './verge/amounts';
 import { reconcileVergeBlockCache } from './verge/block-cache';
 import { vergePoolFromCoinbase } from './verge/pool-tags';
-import { getVergeBlockStats } from './verge/block-stats';
+import { createVergeIndexedBlockFeeLookup, getVergeBlockStats } from './verge/block-stats';
 
 class Blocks {
   private blocks: BlockExtended[] = [];
+  private readonly getVergeIndexedBlockFees = createVergeIndexedBlockFeeLookup(config.ESPLORA.REST_API_URL);
   private blockSummaries: BlockSummary[] = [];
   private currentBlockHeight = 0;
   private currentBits = 0;
@@ -298,14 +299,7 @@ class Blocks {
       extras.segwitTotalSize = 0;
       extras.segwitTotalWeight = 0;
     } else if (isVerge) {
-      Object.assign(extras, await getVergeBlockStats(bitcoinClient, block, async () => {
-        try {
-          return await bitcoinApi.$getTxsForBlock(block.id);
-        } catch (error) {
-          logger.debug(`Cannot load fallback Verge fees for block ${block.id}: ${error}`);
-          return [];
-        }
-      }));
+      Object.assign(extras, await getVergeBlockStats(bitcoinClient, block, () => this.getVergeIndexedBlockFees(block)));
     } else {
       const stats: IBitcoinApi.BlockStats = await this.$getBlockStats(block, transactions);
       let feeStats = {

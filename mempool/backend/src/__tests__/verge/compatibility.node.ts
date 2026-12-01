@@ -11,7 +11,7 @@ import { probeElectrum, verifyElectrumMerkle, connectElectrumProbe } from '../..
 import { createServer } from 'node:net';
 import { reconcileVergeBlockCache } from '../../api/verge/block-cache';
 import { getVergeFeePolicy } from '../../api/verge/fee-policy';
-import { getVergeBlockStats } from '../../api/verge/block-stats';
+import { createVergeIndexedBlockFeeLookup, getVergeBlockStats, sumIndexedBlockFees } from '../../api/verge/block-stats';
 import { createServer as createHttpServer } from 'node:http';
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join, sep } from 'node:path';
@@ -48,9 +48,9 @@ test('Verge block fee fallback sums only a complete set of confirmed transaction
   } };
   const transaction = (fee: number, is_coinbase = false, confirmed = true) => ({
     fee, vin: [{ is_coinbase }], status: { confirmed, block_hash: block.id },
-  }) as Awaited<ReturnType<NonNullable<Parameters<typeof getVergeBlockStats>[2]>>>[number];
+  }) as Parameters<typeof sumIndexedBlockFees>[1][number];
   const coinbase = transaction(0, true);
-  const extras = await getVergeBlockStats(client, block, async () => [coinbase, transaction(500000), transaction(600000)]);
+  const extras = await getVergeBlockStats(client, block, async () => sumIndexedBlockFees(block, [coinbase, transaction(500000), transaction(600000)]));
   assert.equal(extras.totalFees, 1100000);
   assert.equal(extras.feeStatsAvailable, false);
   assert.equal(extras.medianFee, undefined);
@@ -60,12 +60,17 @@ test('Verge block fee fallback sums only a complete set of confirmed transaction
     [coinbase, transaction(500000), transaction(600000, false, false)],
     [coinbase, transaction(Number.MAX_SAFE_INTEGER), transaction(1)],
   ]) {
-    assert.equal((await getVergeBlockStats(client, block, async () => transactions)).totalFees, undefined);
+    assert.equal(sumIndexedBlockFees(block, transactions), undefined);
   }
   const empty = await getVergeBlockStats(client, { ...block, tx_count: 1 }, async () => {
     throw new Error('Coinbase-only blocks do not need a transaction lookup');
   });
   assert.equal(empty.totalFees, 0);
+});
+
+test('Verge indexed block fees require a loopback URL', async () => {
+  const getTotal = createVergeIndexedBlockFeeLookup('https://example.com:3011');
+  assert.equal(await getTotal({ id: 'a'.repeat(64), tx_count: 2 }), undefined);
 });
 
 test('Verge block statistics retain atomic units and Core fee bounds without invented percentiles', async () => {
