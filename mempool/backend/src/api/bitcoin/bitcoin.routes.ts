@@ -565,8 +565,13 @@ class BitcoinRoutes {
     try {
       if (['mainnet', 'testnet', 'signet', 'testnet4', 'regtest'].includes(config.MEMPOOL.NETWORK)) { // Bitcoin
         const height = req.params.height === undefined ? undefined : parseInt(req.params.height, 10);
-        res.setHeader('Expires', new Date(Date.now() + 1000 * 60).toUTCString());
-        res.json(await blocks.$getBlocks(height, 15));
+        const page = await blocks.$getBlocks(height, 15);
+        if (isVerge && page.some(block => block.extras?.totalFees == null)) {
+          res.setHeader('Cache-Control', 'no-store');
+        } else {
+          res.setHeader('Expires', new Date(Date.now() + 1000 * 60).toUTCString());
+        }
+        res.json(page);
       } else { // Liquid
         return await this.getLegacyBlocks(req, res);
       }

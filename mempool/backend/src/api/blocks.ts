@@ -1876,26 +1876,32 @@ class Blocks {
       limit -= currentHeight - this.currentBlockHeight;
       currentHeight = this.currentBlockHeight;
     }
-    const returnBlocks: BlockExtended[] = [];
+    const returnBlocks: Array<BlockExtended | Promise<BlockExtended>> = [];
 
     if (currentHeight < 0) {
-      return returnBlocks;
+      return [];
     }
 
     for (let i = 0; i < limit && currentHeight >= 0; i++) {
-      let block = this.getBlocks().find((b) => b.height === currentHeight);
+      const block = this.getBlocks().find((b) => b.height === currentHeight);
       if (block) {
         // Using the memory cache (find by height)
-        returnBlocks.push(block);
+        returnBlocks.push(isVerge && !block.stale && block.extras?.totalFees == null
+          ? this.getVergeIndexedBlockFees(block).then(totalFees => {
+            if (totalFees !== undefined) {
+              block.extras.totalFees = totalFees;
+            }
+            return block;
+          })
+          : block);
       } else {
         // Using indexing (find by height, index on the fly, save in database)
-        block = await this.$indexBlockByHeight(currentHeight);
-        returnBlocks.push(block);
+        returnBlocks.push(await this.$indexBlockByHeight(currentHeight));
       }
       currentHeight--;
     }
 
-    return returnBlocks;
+    return Promise.all(returnBlocks);
   }
 
   /**
