@@ -298,7 +298,14 @@ class Blocks {
       extras.segwitTotalSize = 0;
       extras.segwitTotalWeight = 0;
     } else if (isVerge) {
-      Object.assign(extras, await getVergeBlockStats(bitcoinClient, block));
+      Object.assign(extras, await getVergeBlockStats(bitcoinClient, block, async () => {
+        try {
+          return await bitcoinApi.$getTxsForBlock(block.id);
+        } catch (error) {
+          logger.debug(`Cannot load fallback Verge fees for block ${block.id}: ${error}`);
+          return [];
+        }
+      }));
     } else {
       const stats: IBitcoinApi.BlockStats = await this.$getBlockStats(block, transactions);
       let feeStats = {

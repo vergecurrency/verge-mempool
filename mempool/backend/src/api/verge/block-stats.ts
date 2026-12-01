@@ -2,6 +2,7 @@
 // Distributed under the GNU Affero General Public License; see COPYING.md.
 
 import { safeAtomicNumber } from './amounts';
+import type { IEsploraApi } from '../bitcoin/esplora-api.interface';
 
 const WITHOUT_PREVOUTS = ['avgtxsize', 'ins', 'outs', 'swtxs', 'swtotal_size', 'swtotal_weight', 'total_out', 'utxo_increase'];
 
@@ -22,8 +23,12 @@ export interface VergeBlockStatistics {
   feeRange?: number[];
 }
 
-/** Core's historical fee statistics require txindex; basic block reads do not. @asyncUnsafe */
-export async function getVergeBlockStats(client: { getBlockStats(hash: string, stats?: string[]): Promise<Record<string, number | string>> }, block: { id: string; stale?: boolean }): Promise<VergeBlockStatistics> {
+/** Core's historical fee statistics require txindex; the explorer can still recover the total. @asyncUnsafe */
+export async function getVergeBlockStats(
+  client: { getBlockStats(hash: string, stats?: string[]): Promise<Record<string, number | string>> },
+  block: { id: string; stale?: boolean; tx_count?: number },
+  getTransactions?: () => Promise<IEsploraApi.Transaction[]>,
+): Promise<VergeBlockStatistics> {
   if (block.stale) { return { feeStatsAvailable: false }; }
   let stats: Record<string, number | string>;
   let feesAvailable = true;
@@ -57,6 +62,24 @@ export async function getVergeBlockStats(client: { getBlockStats(hash: string, s
     result.medianFee = integer('medianfeerate');
     // Verge Core supplies bounds and a median, not Bitcoin's percentiles.
     result.feeRange = [integer('minfeerate'), integer('maxfeerate')];
+  } else if (block.tx_count === 1) {
+    result.totalFees = 0;
+  } else if (getTransactions) {
+    const transactions = await getTransactions();
+    if (transactions.length !== block.tx_count || !transactions[0]?.vin[0]?.is_coinbase ||
+        transactions.some(tx => !tx.status?.confirmed || tx.status.block_hash !== block.id)) {
+      return result;
+    }
+    let total = 0n;
+    for (const tx of transactions.slice(1)) {
+      if (tx.vin[0]?.is_coinbase || !Number.isSafeInteger(tx.fee) || tx.fee < 0) {
+        return result;
+      }
+      total += BigInt(tx.fee);
+    }
+    if (total <= BigInt(Number.MAX_SAFE_INTEGER)) {
+      result.totalFees = safeAtomicNumber(total);
+    }
   }
   return result;
 }

@@ -40,6 +40,34 @@ test('Verge block statistics retry only the index-independent fields when Core r
   assert.deepEqual(calls[1][1], ['avgtxsize', 'ins', 'outs', 'swtxs', 'swtotal_size', 'swtotal_weight', 'total_out', 'utxo_increase']);
 });
 
+test('Verge block fee fallback sums only a complete set of confirmed transaction fees', async () => {
+  const block = { id: 'a'.repeat(64), tx_count: 3 };
+  const client = { getBlockStats: async (_hash: string, fields?: string[]) => {
+    if (!fields) { throw Object.assign(new Error('One or more of the selected stats requires -txindex enabled'), { code: -8 }); }
+    return basicBlockStats;
+  } };
+  const transaction = (fee: number, is_coinbase = false, confirmed = true) => ({
+    fee, vin: [{ is_coinbase }], status: { confirmed, block_hash: block.id },
+  }) as Awaited<ReturnType<NonNullable<Parameters<typeof getVergeBlockStats>[2]>>>[number];
+  const coinbase = transaction(0, true);
+  const extras = await getVergeBlockStats(client, block, async () => [coinbase, transaction(500000), transaction(600000)]);
+  assert.equal(extras.totalFees, 1100000);
+  assert.equal(extras.feeStatsAvailable, false);
+  assert.equal(extras.medianFee, undefined);
+  for (const transactions of [
+    [coinbase, transaction(500000)],
+    [coinbase, transaction(500000), transaction(-1)],
+    [coinbase, transaction(500000), transaction(600000, false, false)],
+    [coinbase, transaction(Number.MAX_SAFE_INTEGER), transaction(1)],
+  ]) {
+    assert.equal((await getVergeBlockStats(client, block, async () => transactions)).totalFees, undefined);
+  }
+  const empty = await getVergeBlockStats(client, { ...block, tx_count: 1 }, async () => {
+    throw new Error('Coinbase-only blocks do not need a transaction lookup');
+  });
+  assert.equal(empty.totalFees, 0);
+});
+
 test('Verge block statistics retain atomic units and Core fee bounds without invented percentiles', async () => {
   const extras = await getVergeBlockStats({ getBlockStats: async () => ({ ...basicBlockStats, totalfee: 200000, avgfee: 200000, avgfeerate: 1000, medianfeerate: 1000, minfeerate: 1000, maxfeerate: 1000 }) }, { id: 'a'.repeat(64) });
   assert.equal(extras.feeStatsAvailable, true);
