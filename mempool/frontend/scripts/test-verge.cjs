@@ -25,7 +25,7 @@ test('native PQ address display accepts Core single-key/multisig addresses witho
     assert.equal(vergeAddressType(item.address, 'mainnet'), 'unknown');
     assert.equal(vergeAddressType('X' + item.address.slice(1), 'regtest'), 'unknown');
     assert.equal(vergeAddressType(item.address.slice(0, -2), 'regtest'), 'unknown');
-    for (const [network, prefix] of [['mainnet', 'xvgpq'], ['testnet', 'xvgtpq']]) {
+    for (const [network, prefix] of [['mainnet', 'xvgpq'], ['testnet', 'xvgtpq'], ['mainnet', 'vergeqx'], ['testnet', 'vergeqxtest'], ['regtest', 'vergeqxreg']]) {
       // Shape-only classification; checksum validation remains in the indexer.
       assert.equal(vergeAddressType(item.address.replace('xvgrpq', prefix), network), item.type);
     }

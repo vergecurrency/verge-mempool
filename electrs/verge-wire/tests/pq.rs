@@ -56,17 +56,38 @@ fn native_pq_addresses_match_core_and_are_strictly_network_scoped() {
     for fixture in fixtures()["addresses"].as_array().unwrap() {
         let address = fixture["address"].as_str().unwrap();
         let script = ScriptBuf::from_bytes(unhex(fixture["script"].as_str().unwrap()));
-        assert_eq!(address::encode(&script, Network::Regtest).unwrap(), address);
+        let canonical = address::encode(&script, Network::Regtest).unwrap();
+        assert!(canonical.starts_with("vergeqxreg1"));
+        assert_eq!(
+            address::decode(&canonical, Network::Regtest).unwrap(),
+            script
+        );
         assert_eq!(address::decode(address, Network::Regtest).unwrap(), script);
         assert_eq!(
             address::pq_type(&script).unwrap(),
             fixture["type"].as_str().unwrap()
         );
     }
-    for network in [Network::Mainnet, Network::Testnet, Network::Regtest] {
+    for (network, prefix, legacy_prefix) in [
+        (Network::Mainnet, "vergeqx", "xvgpq"),
+        (Network::Testnet, "vergeqxtest", "xvgtpq"),
+        (Network::Regtest, "vergeqxreg", "xvgrpq"),
+    ] {
         for kind in [0x53, 0x54] {
             let script = script(kind, 42);
             let encoded = address::encode(&script, network).unwrap();
+            assert_eq!(encoded.split_once('1').unwrap().0, prefix);
+            let payload = if kind == 0x54 {
+                [&[1][..], &script.as_bytes()[2..34]].concat()
+            } else {
+                script.as_bytes()[2..34].to_vec()
+            };
+            let legacy = bitcoin::bech32::encode::<bitcoin::bech32::Bech32m>(
+                bitcoin::bech32::Hrp::parse(legacy_prefix).unwrap(),
+                &payload,
+            )
+            .unwrap();
+            assert_eq!(address::decode(&legacy, network).unwrap(), script);
             assert_eq!(address::decode(&encoded, network).unwrap(), script);
             assert_eq!(
                 address::decode(&encoded.to_uppercase(), network).unwrap(),
@@ -80,6 +101,7 @@ fn native_pq_addresses_match_core_and_are_strictly_network_scoped() {
             for other in [Network::Mainnet, Network::Testnet, Network::Regtest] {
                 if network != other {
                     assert!(address::decode(&encoded, other).is_err());
+                    assert!(address::decode(&legacy, other).is_err());
                 }
             }
             let hrp = encoded.split_once('1').unwrap().0;

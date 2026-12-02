@@ -995,6 +995,21 @@ fn handle_request(
         }
         (&Method::GET, Some(script_type @ &"address"), Some(script_str), None, None, None)
         | (&Method::GET, Some(script_type @ &"scripthash"), Some(script_str), None, None, None) => {
+            #[cfg(feature = "verge")]
+            let (script_hash, canonical_address) = if *script_type == "address" {
+                let network = config.network_type.verge_network();
+                let script = verge_wire::address::decode(script_str, network)
+                    .map_err(|e| HttpError::from(e.to_string()))?;
+                (
+                    compute_script_hash(&script),
+                    verge_wire::address::encode(&script, network),
+                )
+            } else {
+                (parse_scripthash(script_str)?, None)
+            };
+            #[cfg(feature = "verge")]
+            let script_str = canonical_address.as_deref().unwrap_or(script_str);
+            #[cfg(not(feature = "verge"))]
             let script_hash = to_scripthash(script_type, script_str, config.network_type)?;
             let stats = query.stats(&script_hash[..]);
             json_response(

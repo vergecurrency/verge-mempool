@@ -182,6 +182,9 @@ export class AddressComponent implements OnInit, OnDestroy {
         }),
         switchMap((address) => {
           this.address = address;
+          if (this.stateService.isVerge) {
+            this.addressString = address.address;
+          }
           this.updateChainStats();
           this.isLoadingAddress = false;
           this.isLoadingTransactions = true;

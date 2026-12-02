@@ -114,8 +114,9 @@ extensions, including the v2 signature-normalized block commitment. Verge Core
 remains the cryptographic and consensus validator; the indexer checks the wire
 format, transaction IDs, merkle root and extension commitment.
 
-Native single-key and multisig PQ addresses use Bech32m with `xvgpq1` (mainnet),
-`xvgtpq1` (testnet), or `xvgrpq1` (regtest). These are not SegWit addresses.
+Native single-key and multisig PQ addresses use Bech32m with `vergeqx1` (mainnet),
+`vergeqxtest1` (testnet), or `vergeqxreg1` (regtest). The former
+`xvgpq1`, `xvgtpq1`, and `xvgrpq1` prefixes are accepted as aliases. These are not SegWit addresses.
 Legacy addresses, PoW blocks and classical PoS blocks remain supported. This
 does not enable PQ consensus on mainnet or change its activation height.
 

@@ -9,6 +9,14 @@ use bitcoin::{
 
 fn pq_hrp(network: Network) -> &'static str {
     match network {
+        Network::Mainnet => "vergeqx",
+        Network::Testnet => "vergeqxtest",
+        Network::Regtest => "vergeqxreg",
+    }
+}
+
+fn legacy_pq_hrp(network: Network) -> &'static str {
+    match network {
         Network::Mainnet => "xvgpq",
         Network::Testnet => "xvgtpq",
         Network::Regtest => "xvgrpq",
@@ -73,9 +81,10 @@ pub fn decode(address: &str, network: Network) -> Result<ScriptBuf, Error> {
     if address.len() > 90 {
         return Err(Error::InvalidAddress);
     }
-    if address
-        .to_ascii_lowercase()
-        .starts_with(&format!("{}1", pq_hrp(network)))
+    let lowercase = address.to_ascii_lowercase();
+    if let Some((hrp, _)) = lowercase
+        .rsplit_once('1')
+        .filter(|(hrp, _)| *hrp == pq_hrp(network) || *hrp == legacy_pq_hrp(network))
     {
         let checked =
             CheckedHrpstring::new::<Bech32m>(address).map_err(|_| Error::InvalidAddress)?;
@@ -86,10 +95,10 @@ pub fn decode(address: &str, network: Network) -> Result<ScriptBuf, Error> {
         }
         let hash = &bytes[usize::from(multisig)..];
         if hash.iter().all(|b| *b == 0)
-            || checked.hrp() != Hrp::parse(pq_hrp(network)).unwrap()
+            || checked.hrp() != Hrp::parse(hrp).map_err(|_| Error::InvalidAddress)?
             || bech32::encode::<Bech32m>(checked.hrp(), &bytes)
                 .map_err(|_| Error::InvalidAddress)?
-                != address.to_ascii_lowercase()
+                != lowercase
         {
             return Err(Error::InvalidAddress);
         }
