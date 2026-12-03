@@ -1,5 +1,13 @@
 @use "sass:color";
 
+@font-face {
+  font-family: "Orbitron";
+  src: url("/resources/fonts/orbitron/Orbitron.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 // Midnight indigo, electric cyan and a restrained sunset glow.
 $bg: #14112f;
 $active-bg: #0c0d24;
@@ -16,6 +24,11 @@ $link-color: $info;
 $link-hover-color: color.adjust($link-color, $lightness: 10%);
 
 :root {
+  --retrowave-display: "Orbitron", "Trebuchet MS", system-ui, sans-serif;
+  --retrowave-bezel: #35265a;
+  --retrowave-sunset: linear-gradient(100deg, #ffbf7d, #fb77c5 45%, #9c87ff 75%, #7beaff);
+  --retrowave-surface: linear-gradient(155deg, #26204b, #191632 65%);
+  --retrowave-depth: 0 14px 32px #05041480, inset 0 1px 0 #ecc6ff17;
   --bg: #{$bg};
   --active-bg: #{$active-bg};
   --hover-bg: #{$hover-bg};
@@ -91,37 +104,117 @@ $link-hover-color: color.adjust($link-color, $lightness: 10%);
 body {
   background-color: $active-bg;
   background-image:
-    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(255, 115, 184, 0.18), transparent 75%),
-    linear-gradient(rgba(123, 234, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(123, 234, 255, 0.025) 1px, transparent 1px);
-  background-size: auto, 44px 44px, 44px 44px;
+    radial-gradient(ellipse 70% 28rem at 50% 14rem, #b72c783c, transparent 72%),
+    linear-gradient(180deg, #150f2de6 10%, #1b13352e 65%, #0c0d24),
+    linear-gradient(#b766ff1a 1px, transparent 1px),
+    linear-gradient(90deg, #b766ff1a 1px, transparent 1px);
+  background-size: auto, auto, 3rem 3rem, 3rem 3rem;
   background-attachment: fixed;
 }
 
 .navbar {
-  background: linear-gradient(90deg, #100f2a, #24143f 52%, #12102e);
-  border-bottom: 1px solid rgba(255, 134, 200, 0.26);
-  box-shadow: 0 4px 22px rgba(4, 5, 19, 0.35);
+  background: linear-gradient(110deg, #11112c, #26183f 55%, #161630);
+  border-bottom: 2px solid transparent;
+  border-image: var(--retrowave-sunset) 1;
+  box-shadow: 0 5px 28px #09061996;
+}
+
+.navbar .navbar-brand,
+h1, h2, .main-title, .card-title {
+  font-family: var(--retrowave-display);
+  letter-spacing: 0.045em;
+}
+
+.navbar .navbar-brand > span.fw-bold {
+  font-size: clamp(0.94rem, 1.45vw, 1.3rem) !important;
+}
+
+.navbar .nav-link {
+  border-radius: 0.8rem;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus-visible,
+.navbar .nav-link.active {
+  background: #fa8bc71c;
 }
 
 .card, .box, .dropdown-menu, .modal-content {
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 10px 30px rgba(3, 4, 20, 0.27), 0 0 20px rgba(203, 73, 176, 0.06);
-}
-
-.card, .dropdown-menu, .modal-content {
-  background-color: $bg;
+  background: var(--retrowave-surface) padding-box,
+    linear-gradient(125deg, #a64e98, var(--retrowave-bezel) 45%, #39456d) border-box;
+  border: 1px solid transparent;
+  border-radius: 1.125rem;
   color: $fg;
+  box-shadow: var(--retrowave-depth);
 }
 
-.dashboard-container .card:hover {
-  border-color: rgba(255, 134, 200, 0.38);
+.dropdown-menu, .modal-content {
+  background: #211936;
+  border-color: #724e8a;
 }
 
 .main-title, .card-title {
   color: $title-fg;
-  letter-spacing: 0.035em;
-  text-shadow: 0 0 18px rgba(255, 95, 180, 0.2);
+  font-weight: 700;
+  text-shadow: 0 0 0.7rem #ff67ba42;
+}
+
+.dashboard-container .dashboard-grid {
+  --bs-gutter-x: 1.4rem;
+  row-gap: 1.15rem;
+}
+
+.dashboard-container .dashboard-grid > .col {
+  min-width: 0;
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-container .card-body {
+  text-align: start;
+}
+
+.dashboard-container .title-link {
+  padding-block-end: 0.6rem;
+  border-bottom: 1px solid #c18ceb3d;
+}
+
+.verge-dashboard .dashboard-network > .main-title {
+  margin-bottom: 0.65rem;
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.verge-dashboard .dashboard-network > .card {
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+.verge-dashboard .dashboard-monitor .mempool-block-wrapper {
+  position: relative;
+  width: 100%;
+  border: 1px solid #7954a1;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #201544, #10142b 78%);
+  box-shadow: 0 0 0 0.35rem #0f10278c, 0 0 1.5rem #8f51cf3b;
+}
+
+.verge-dashboard .dashboard-stats .graph-card {
+  height: auto;
+}
+
+@media (min-width: 1200px) {
+  .verge-dashboard .dashboard-grid > .dashboard-network { width: 33.333333%; }
+  .verge-dashboard .dashboard-grid > .dashboard-monitor { width: 66.666667%; }
+  .verge-dashboard .dashboard-grid > .dashboard-stats { width: 100%; }
+
+  .verge-dashboard .dashboard-monitor .card-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .verge-dashboard .dashboard-monitor .title-link {
+    align-self: stretch;
+  }
 }
 
 a:not(.btn) {
@@ -130,6 +223,10 @@ a:not(.btn) {
 
 a:not(.btn):hover, a:not(.btn):focus-visible {
   color: $link-hover-color;
+}
+
+.btn, .form-control, .form-select, .input-group-text, .page-link, .progress {
+  border-radius: 0.85rem;
 }
 
 .form-control, .form-select, .input-group-text {
@@ -142,7 +239,7 @@ a:not(.btn):hover, a:not(.btn):focus-visible {
   color: $fg;
   background-color: #31204e;
   border-color: $info;
-  box-shadow: 0 0 0 0.2rem rgba(123, 234, 255, 0.16);
+  box-shadow: 0 0 0 0.2rem #7beaff29;
 }
 
 :focus-visible {
@@ -151,7 +248,20 @@ a:not(.btn):hover, a:not(.btn):focus-visible {
 }
 
 .btn-primary, .btn-purple {
-  box-shadow: 0 4px 16px rgba(227, 65, 157, 0.2);
+  background: linear-gradient(125deg, $primary, #6631a0);
+  border-color: #c76cab;
+  color: $fg;
+  box-shadow: 0 4px 16px #e3419d33;
+}
+
+.btn-primary:hover, .btn-purple:hover {
+  background: linear-gradient(125deg, #ac2e79, #7742b3);
+  border-color: #ffc3e5;
+  color: $fg;
+}
+
+.nav-tabs .nav-link {
+  border-radius: 0.85rem 0.85rem 0 0;
 }
 
 .nav-tabs .nav-link.active {
@@ -162,10 +272,18 @@ a:not(.btn):hover, a:not(.btn):focus-visible {
 
 .table, .table-striped, .dropdown-menu {
   --bs-table-color: #{$fg};
-  --bs-table-border-color: rgba(255, 134, 200, 0.16);
+  --bs-table-border-color: #ff86c829;
   --bs-dropdown-link-color: #{$fg};
   --bs-dropdown-link-hover-color: #{$fg};
   --bs-dropdown-link-hover-bg: #{$hover-bg};
+}
+
+.table thead {
+  --bs-table-color: #ffd7ed;
+  --bs-table-bg: #312149;
+  font-family: var(--retrowave-display);
+  font-size: 0.73rem;
+  letter-spacing: 0.035em;
 }
 
 .bg-info, .bg-warning {
@@ -175,8 +293,9 @@ a:not(.btn):hover, a:not(.btn):focus-visible {
 #verge-api-link {
   background: linear-gradient(135deg, #a82171, #7235ba);
   border: 1px solid #ff86c8;
+  border-radius: 0.85rem;
   color: #fff;
-  box-shadow: 0 0 22px rgba(255, 91, 179, 0.3);
+  box-shadow: 0 0 22px #ff5bb34d;
 }
 
 #verge-api-link:hover, #verge-api-link:focus-visible {
