@@ -21,7 +21,7 @@ export class ThemeService {
     const defaultTheme = this.stateService.isVerge ? 'retrowave' : 'default';
     let theme = this.stateService.env.customize?.theme || this.storageService.getValue('theme-preference') || defaultTheme;
     // theme preference must be a valid known public theme
-    if (!this.stateService.env.customize?.theme && !['default', 'contrast', 'softsimon', 'nymkappa', 'retrowave'].includes(theme)) {
+    if (!this.stateService.env.customize?.theme && !['default', 'contrast', 'softsimon', 'nymkappa', 'retrowave', 'arcade'].includes(theme)) {
       theme = defaultTheme;
       this.storageService.setValue('theme-preference', defaultTheme);
     }

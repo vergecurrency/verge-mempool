@@ -1,0 +1,211 @@
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/resources/fonts/press-start-2p/PressStart2P-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --arcade-ink: #0b1018;
+  --arcade-panel: #141d2a;
+  --arcade-line: #4e6480;
+  --arcade-screen: #75ffd4;
+  --arcade-gold: #ffd166;
+  --arcade-pink: #ff77a8;
+  --arcade-display: "Press Start 2P", ui-monospace, monospace;
+  --arcade-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --bg: var(--arcade-panel);
+  --active-bg: var(--arcade-ink);
+  --hover-bg: #23364e;
+  --fg: #edf5fb;
+  --nav-bg: #101826;
+  --navbar-bg: var(--nav-bg);
+  --nav-icon: var(--fg);
+  --nav-shadow: #06090e;
+  --title-fg: var(--arcade-gold);
+  --box-bg: var(--arcade-panel);
+  --stat-box-bg: #192637;
+  --border-subtle: var(--arcade-line);
+  --primary: #22685a;
+  --secondary: #26364d;
+  --tertiary: #69436f;
+  --success: #246d53;
+  --info: var(--arcade-screen);
+  --link-color: var(--arcade-screen);
+  --link-hover-color: var(--arcade-gold);
+  --icon: var(--fg);
+  --skeleton-bg: #283b52;
+  --skeleton-bg-light: #3e536c;
+  --block-top: #405c72;
+  --block-side: #233548;
+  --mempool-block-top: #427363;
+  --mempool-block-side: #29473f;
+  --green: var(--arcade-screen);
+  --red: #ff8a9d;
+  --yellow: var(--arcade-gold);
+  --pink: var(--arcade-pink);
+  --grey: #a9bed0;
+  --footer-fg: #c0d1de;
+  --transparent-fg: #edf5fbbf;
+  --fade-out-box-bg-start: #141d2a00;
+  --fade-out-box-bg-end: var(--arcade-panel);
+  --search-button: var(--primary);
+  --search-button-border: #469b86;
+  --search-button-focus: #2b7768;
+  --search-button-shadow: #75ffd440;
+  --bs-body-bg: var(--arcade-ink);
+  --bs-body-color: var(--fg);
+  --bs-body-font-family: var(--arcade-mono);
+  --bs-border-radius: 0;
+  --bs-border-radius-sm: 0;
+  --bs-border-radius-lg: 0;
+}
+
+body {
+  color: var(--fg);
+  font-family: var(--arcade-mono);
+  background: repeating-linear-gradient(0deg, #111c28 0 1px, transparent 1px 5px) var(--arcade-ink);
+}
+
+.navbar {
+  background: var(--nav-bg);
+  border-block-end: 3px solid var(--arcade-screen);
+  box-shadow: 0 4px 0 #06090e;
+}
+
+.navbar .navbar-brand,
+h1, h2, .main-title, .card-title {
+  font-family: var(--arcade-display);
+  font-size: clamp(0.7rem, 1.25vw, 0.95rem);
+  line-height: 1.65;
+  color: var(--title-fg);
+}
+
+.navbar .navbar-brand .fw-bold,
+.navbar .navbar-brand > span {
+  font-size: inherit !important;
+}
+
+.card, .box, .modal-content, .dropdown-menu {
+  color: var(--fg);
+  background-color: var(--arcade-panel);
+  border: 2px solid var(--arcade-line);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #05090f;
+}
+
+.card, .box {
+  border-block-start-color: var(--arcade-screen);
+}
+
+.dashboard-container .card-body {
+  text-align: start;
+}
+
+.dashboard-container .title-link {
+  display: inline-block;
+  margin-block-end: 0.65rem;
+}
+
+.dashboard-container .mempool-block-wrapper {
+  background: #0a1620;
+  border: 2px solid #365b65;
+  box-shadow: inset 0 0 0 4px #080f18;
+  padding: 0.5rem;
+}
+
+.dashboard-container .dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-inline: 0;
+}
+
+.dashboard-container .dashboard-grid > .col {
+  min-width: 0;
+  max-width: none;
+  width: auto;
+  padding-inline: 0;
+  margin-block: 0;
+}
+
+@media (min-width: 768px) {
+  .dashboard-container .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .verge-dashboard .dashboard-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .verge-dashboard .dashboard-grid > .col { grid-column: span 4; }
+  .verge-dashboard .dashboard-grid > .dashboard-network { grid-column: span 5; }
+  .verge-dashboard .dashboard-grid > .dashboard-monitor { grid-column: span 7; }
+}
+
+.btn, .form-control, .form-select, .input-group-text,
+.badge, .page-link, .progress, .progress-bar, .nav-tabs .nav-link {
+  border-radius: 0;
+}
+
+.btn-primary, .btn-secondary {
+  color: var(--fg);
+  background-color: var(--secondary);
+  border-color: var(--arcade-line);
+  box-shadow: 0 3px 0 #05090f;
+}
+
+.btn-primary:hover, .btn-secondary:hover {
+  color: var(--arcade-ink);
+  background-color: var(--arcade-screen);
+  border-color: var(--arcade-screen);
+}
+
+.form-control, .form-select, .input-group-text {
+  color: var(--fg);
+  background-color: #101b29;
+  border-color: var(--arcade-line);
+}
+
+.form-control:focus, .form-select:focus {
+  color: var(--fg);
+  background-color: #15263a;
+  border-color: var(--arcade-screen);
+}
+
+:focus-visible {
+  outline: 2px solid var(--arcade-gold) !important;
+  outline-offset: 2px;
+}
+
+a:not(.btn) { color: var(--link-color); }
+a:not(.btn):hover, a:not(.btn):focus-visible { color: var(--link-hover-color); }
+
+.table {
+  --bs-table-color: var(--fg);
+  --bs-table-border-color: #32465b;
+  --bs-table-striped-bg: #1a2a3c;
+  --bs-table-striped-color: var(--fg);
+}
+
+.table thead {
+  color: var(--arcade-gold);
+  font-variant-numeric: tabular-nums;
+  background: #1c2b40;
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-color: var(--fg);
+  --bs-dropdown-link-hover-color: var(--arcade-ink);
+  --bs-dropdown-link-hover-bg: var(--arcade-screen);
+}
+
+#verge-api-link {
+  color: var(--arcade-ink);
+  background: var(--arcade-gold);
+  border: 2px solid #0a1018;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--arcade-pink);
+}

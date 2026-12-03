@@ -1,6 +1,6 @@
 
-<div class="container-xl dashboard-container" *ngIf="(network$ | async) !== 'liquid'; else liquidDashboard">
-  <div class="row row-cols-1 row-cols-md-2" *ngIf="{ value: (mempoolInfoData$ | async) } as mempoolInfoData">
+<div class="container-xl dashboard-container" [class.verge-dashboard]="stateService.isVerge" *ngIf="(network$ | async) !== 'liquid'; else liquidDashboard">
+  <div class="row row-cols-1 row-cols-md-2 dashboard-grid" *ngIf="{ value: (mempoolInfoData$ | async) } as mempoolInfoData">
     <ng-container>
       <div class="col card-wrapper" *ngIf="!stateService.isVerge">
         <div class="main-title" i18n="fees-box.transaction-fees">Transaction Fees</div>
@@ -13,7 +13,7 @@
       <div class="col" *ngIf="!stateService.isVerge">
         <app-difficulty></app-difficulty>
       </div>
-      <div class="col card-wrapper" *ngIf="stateService.isVerge">
+      <div class="col card-wrapper dashboard-network" *ngIf="stateService.isVerge">
         <div class="main-title">Verge {{ stateService.network || 'mainnet' }}</div>
         <div class="card"><div class="card-body">
           <p>Target block interval: approximately 30 seconds.</p>
@@ -25,7 +25,7 @@
         <app-verge-mining></app-verge-mining>
       </div>
     </ng-container>
-    <div class="col">
+    <div class="col dashboard-monitor">
       <div class="card graph-card">
         <div class="card-body ps-lg-3 pe-lg-3 ps-2 pe-2">
           <a class="title-link mb-0" style="margin-top: -2px" href="" [routerLink]="['/mempool-block/0' | relativeUrl]">
