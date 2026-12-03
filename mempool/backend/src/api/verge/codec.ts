@@ -6,7 +6,8 @@ import { isProofOfStake, vergeAlgorithm } from './chain-profile';
 
 export const POS_TRANSACTION_VERSION = 0x05475658;
 export const POS_REPLAY_MARKER = 0x47565800;
-const MAX_BLOCK_BYTES = 4000000;
+// Allocation bound for Verge serialization. Core enforces each network’s consensus limits.
+const MAX_BLOCK_BYTES = 8_000_000;
 
 export function doubleSha256(bytes: Buffer): Buffer {
   return createHash('sha256').update(createHash('sha256').update(bytes).digest()).digest();

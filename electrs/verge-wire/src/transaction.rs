@@ -10,7 +10,7 @@ use crate::MAX_MONEY;
 pub const POS_VERSION: i32 = 0x0547_5658;
 pub const POS_REPLAY_MARKER: u32 = 0x4756_5800;
 /// Decoder allocation bound, not a claim about consensus block capacity.
-pub const MAX_SERIALIZED_BYTES: usize = 4_000_000;
+pub const MAX_SERIALIZED_BYTES: usize = 8_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {

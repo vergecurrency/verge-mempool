@@ -36,6 +36,26 @@ fn core_blocks_roundtrip_and_match_independent_ids_all_algorithms_and_pos() {
 }
 
 #[test]
+fn block_wire_limit_accepts_eight_megabytes() {
+    let mut block = fixtures()["blocks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| deserialize::<Block>(&unhex(value["raw"].as_str().unwrap())).unwrap())
+        .find(|block| !block.header.is_pos())
+        .unwrap();
+    // Resize only the trailing signature vector to exercise the wire limit.
+    block.signature.clear();
+    let signature_size = 8_000_000 - serialize(&block).len() - 4;
+    block.signature.resize(signature_size, 0);
+    let raw = serialize(&block);
+    assert_eq!(raw.len(), 8_000_000);
+    assert_eq!(serialize(&deserialize::<Block>(&raw).unwrap()), raw);
+    block.signature.push(0);
+    assert!(deserialize::<Block>(&serialize(&block)).is_err());
+}
+
+#[test]
 fn every_truncated_block_and_trailing_data_are_rejected() {
     for value in fixtures()["blocks"].as_array().unwrap() {
         let bytes = unhex(value["raw"].as_str().unwrap());

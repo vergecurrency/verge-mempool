@@ -125,6 +125,21 @@ test('Verge network and algorithm identifiers follow the Core source mapping', (
   assert.deepEqual([0x0800, 0x1800, 0x5000, 0x2000, 0x1000].map(vergeAlgorithm), ['scrypt', 'x17', 'lyra2rev2', 'blake2s', 'myriad-groestl']);
 });
 
+test('Verge block decoding accepts 8 MB and rejects larger serialized payloads', () => {
+  // Resize only the trailing signature vector to exercise the wire limit.
+  const raw = fixtures.blocks[0].raw as string;
+  const block = decodeVergePowBlock(raw);
+  const body = Buffer.from(raw.slice(0, raw.length - block.signature.length - 2), 'hex');
+  const serialized = Buffer.alloc(8_000_001);
+  body.copy(serialized);
+  serialized[body.length] = 254;
+  serialized.writeUInt32LE(8_000_000 - body.length - 5, body.length + 1);
+  const atLimit = decodeVergePowBlock(serialized.subarray(0, 8_000_000).toString('hex'));
+  assert.equal(atLimit.size, 8_000_000);
+  assert.equal(atLimit.weight, 32_000_000);
+  assert.throws(() => decodeVergePowBlock(serialized.toString('hex')), /Invalid Verge hex/);
+});
+
 for (const fixture of fixtures.blocks) {
   test(`real testnet block ${fixture.block.height}: canonical ID, transactions, signature and full byte consumption`, () => {
     const decoded = decodeVergePowBlock(fixture.raw);
