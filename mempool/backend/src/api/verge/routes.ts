@@ -1,18 +1,38 @@
 import type { Application, Request, Response } from 'express';
 import config from '../../config';
-import bitcoinClient from '../bitcoin/bitcoin-client';
+import bitcoinClient, { createVergeHealthRpc } from '../bitcoin/bitcoin-client';
 import { activeVergeProfile } from './runtime';
-import { getVergeMiningStatistics } from './mining';
+import { getHistoricalVergeMining, getVergeMiningStatistics } from './mining';
 import { getVergeFeePolicy } from './fee-policy';
 import { normalizeVergePeers, VergePeersSnapshot } from './peers';
 import { mergeVergePeerHistory } from './peers';
 import { loadVergePeerHistory, saveVergePeerHistory, vergePeerStorePath } from './peers-store';
 import logger from '../../logger';
+import { dirname, isAbsolute, join } from 'node:path';
+import { PosHealthCollector } from './pos-health-collector';
+import { PosHealthStore, PosRange, ranges } from './pos-health-store';
 
 export function registerVergeRoutes(app: Application): void {
   if (!activeVergeProfile) { return; }
   app.get(config.MEMPOOL.API_URL_PREFIX + 'chain', (_req: Request, res: Response) => res.json(activeVergeProfile));
   const peerStore = vergePeerStorePath(config.MEMPOOL.NETWORK);
+  const healthPath = process.env.VERGE_POS_HEALTH_STORE_PATH ||
+    join(dirname(peerStore), `pos-health-${activeVergeProfile.network}.sqlite`);
+  let healthStore: PosHealthStore | null = null;
+  try {
+    if (!isAbsolute(healthPath)) { throw new Error('Expected an absolute PoS health store path'); }
+    healthStore = new PosHealthStore(healthPath, `${activeVergeProfile.network}:${activeVergeProfile.genesis}`);
+  } catch { logger.err('Verge PoS health history could not be opened; serving current statistics only'); }
+  const health = new PosHealthCollector(createVergeHealthRpc(), activeVergeProfile, healthStore, message => logger.warn(message));
+  health.start();
+  app.get(config.MEMPOOL.API_URL_PREFIX + 'pos/health', (req: Request, res: Response) => {
+    const range = req.query.range ?? '24h';
+    if (typeof range !== 'string' || !Object.prototype.hasOwnProperty.call(ranges, range)) {
+      res.status(400).json({ error: 'Select 1h, 24h or 7d' }); return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(health.view(range as PosRange));
+  });
   let peerSnapshot: VergePeersSnapshot | null = null;
   let peerStoreReadable = true;
   try { peerSnapshot = loadVergePeerHistory(peerStore); }
@@ -58,8 +78,33 @@ export function registerVergeRoutes(app: Application): void {
   let pending: ReturnType<typeof getVergeMiningStatistics> | undefined;
   let cached: Awaited<ReturnType<typeof getVergeMiningStatistics>> | undefined;
   let expires = 0;
-  app.get(config.MEMPOOL.API_URL_PREFIX + 'mining/algorithms', async (_req: Request, res: Response) => {
+  let historical: Awaited<ReturnType<typeof getHistoricalVergeMining>> | undefined;
+  let historicalPending: ReturnType<typeof getHistoricalVergeMining> | undefined;
+  let historicalExpires = 0;
+  app.get(config.MEMPOOL.API_URL_PREFIX + 'mining/algorithms', async (req: Request, res: Response) => {
     try {
+      if (req.query.historical === '1') {
+        const reading = health.view('1h').reading;
+        const height = await bitcoinClient.getBlockCount();
+        const tipHash = await bitcoinClient.getBlockHash(height);
+        const activation = reading?.hash === tipHash && reading?.phase === 'pos' ? reading.rules.activationHeight : null;
+        if (!historical || Date.now() >= historicalExpires || height < historical.height ||
+            (activation && historical.height !== activation - 1) ||
+            await bitcoinClient.getBlockHash(historical.height) !== historical.hash) {
+          historicalPending ??= getHistoricalVergeMining(bitcoinClient, height, activation);
+          const request = historicalPending;
+          try {
+            const result = await request;
+            if (await bitcoinClient.getBlockHash(result.height) !== result.hash) { throw new Error('Historical mining anchor changed'); }
+            historical = result;
+            historicalExpires = Date.now() + 300000;
+          } finally {
+            if (historicalPending === request) { historicalPending = undefined; }
+          }
+        }
+        res.json(historical);
+        return;
+      }
       const tip = await bitcoinClient.getBestBlockHash();
       if (!cached || cached.hash !== tip || Date.now() >= expires) {
         pending ??= getVergeMiningStatistics(bitcoinClient);

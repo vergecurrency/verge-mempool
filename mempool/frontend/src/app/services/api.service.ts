@@ -10,7 +10,7 @@ import { StorageService } from '@app/services/storage.service';
 import { WebsocketResponse } from '@interfaces/websocket.interface';
 import { TxAuditStatus } from '@components/transaction/transaction.component';
 import { MinersService } from '@app/services/miners.service';
-import { VergeMiningStatistics, VergePeersSnapshot } from '@interfaces/verge.interface';
+import { PosHealth, PosHealthRange, VergeMiningStatistics, VergePeersSnapshot } from '@interfaces/verge.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -47,8 +47,12 @@ export class ApiService {
     return this.httpClient.get(this.apiBaseUrl + this.apiBasePath + '/api/v1/fees/policy');
   }
 
-  getVergeMiningStatistics$(): Observable<VergeMiningStatistics> {
-    return this.httpClient.get<VergeMiningStatistics>(this.apiBaseUrl + this.apiBasePath + '/api/v1/mining/algorithms');
+  getVergePosHealth$(range: PosHealthRange): Observable<PosHealth> {
+    return this.httpClient.get<PosHealth>(this.apiBaseUrl + this.apiBasePath + '/api/v1/pos/health', { params: { range } });
+  }
+
+  getVergeMiningStatistics$(historical = false): Observable<VergeMiningStatistics> {
+    return this.httpClient.get<VergeMiningStatistics>(this.apiBaseUrl + this.apiBasePath + '/api/v1/mining/algorithms' + (historical ? '?historical=1' : ''));
   }
 
   getVergePeers$(): Observable<VergePeersSnapshot> {

@@ -54,8 +54,17 @@ const decimalAmountKeys = new Set([
   'relayfee', 'incrementalfee', 'mempoolminfee', 'minrelaytxfee', 'total_fee', 'feerate',
 ]);
 
+const posAmountKeys = new Set([
+  'amount', 'eligible_amount', 'required_amount', 'best_link_amount',
+  'largest_bond_amount', 'largest_ten_amount',
+]);
+
+export function parseVergePosRpcJson(source: string): any {
+  return parseVergeRpcJson(source, posAmountKeys);
+}
+
 /** Preserve RPC decimal monetary tokens and unsafe integers before JSON.parse can round them. */
-export function parseVergeRpcJson(source: string): any {
+export function parseVergeRpcJson(source: string, additionalAmounts?: ReadonlySet<string>): any {
   let output = '';
   let offset = 0;
   let key = '';
@@ -78,7 +87,7 @@ export function parseVergeRpcJson(source: string): any {
       if (match) {
         const token = match[0];
         const unsafeInteger = !/[.eE]/.test(token) && !Number.isSafeInteger(Number(token));
-        output += decimalAmountKeys.has(key) || unsafeInteger ? JSON.stringify(token) : token;
+        output += decimalAmountKeys.has(key) || additionalAmounts?.has(key) || unsafeInteger ? JSON.stringify(token) : token;
         offset += token.length;
         continue;
       }

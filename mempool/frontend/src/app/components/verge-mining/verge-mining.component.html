@@ -1,6 +1,6 @@
 <section class="card mt-3" aria-label="Verge proof and mining statistics">
   <div class="card-body">
-    <h2 class="h5 card-title">Verge mining algorithms</h2>
+    <h2 class="h5 card-title">{{ historical ? 'Historical Verge mining' : 'Verge mining algorithms' }}</h2>
     <ng-container *ngIf="statistics$ | async as stats; else unavailable">
       <p class="small">{{ stats.sampleBlocks }} blocks sampled, heights {{ stats.fromHeight }}–{{ stats.height }}.
         Current proof: {{ stats.proof === 'pos' ? 'Proof of stake' : 'Proof of work' }}.</p>
@@ -16,6 +16,8 @@
           </tr></tbody>
         </table>
       </div>
+      <div *ngIf="chart$ | async as chart" echarts [options]="chart" style="height: 260px" role="img"
+        aria-label="Historical Verge hashrate by mining algorithm"></div>
       <p class="small text-secondary mb-0">Per-algorithm estimates come from Verge Core. Hashrates from different algorithms are not combined.</p>
     </ng-container>
     <ng-template #unavailable><p class="mb-0">Mining statistics are temporarily unavailable.</p></ng-template>

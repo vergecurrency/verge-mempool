@@ -23,6 +23,7 @@ module.exports = {
   getBlockStats: 'getblockstats',
   getBlockFilter: 'getblockfilter',
   getBlockchainInfo: 'getblockchaininfo', // bitcoind v0.9.2+
+  getPosNetworkStats: 'getposnetworkstats',
   getBlockCount: 'getblockcount',
   getBlockHash: 'getblockhash',
   getBlockHeader: 'getblockheader',

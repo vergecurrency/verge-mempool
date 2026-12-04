@@ -16,13 +16,12 @@
       <div class="col card-wrapper dashboard-network" *ngIf="stateService.isVerge">
         <div class="main-title">Verge {{ stateService.network || 'mainnet' }}</div>
         <div class="card"><div class="card-body">
-          <p>Target block interval: approximately 30 seconds.</p>
           <p *ngIf="vergeFeePolicy$ | async as policy">
             Minimum relay fee: {{ formatVergeAmount(policy.minimumRelayPerChunkAtomic) }} XVG per {{ policy.bytesPerChunk }} bytes.
           </p>
           <p class="mb-0" *ngIf="vergeCoreVersion$ | async as coreVersion">This server is running Verge Core ({{ coreVersion }}).</p>
         </div></div>
-        <app-verge-mining></app-verge-mining>
+        <app-verge-pos-health></app-verge-pos-health>
       </div>
     </ng-container>
     <div class="col dashboard-monitor">

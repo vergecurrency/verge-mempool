@@ -22,9 +22,9 @@ export interface AlgorithmStatistics {
 }
 
 /** Core supplies per-algorithm estimates; unlike-algorithm H/s values are never summed. @asyncUnsafe */
-export async function getVergeMiningStatistics(client: VergeMiningRpc, lookback = 60) {
+export async function getVergeMiningStatistics(client: VergeMiningRpc, lookback = 60, atHeight?: number) {
   if (!Number.isSafeInteger(lookback) || lookback < 1 || lookback > 300) { throw new Error('Invalid mining sample size'); }
-  const height = await client.getBlockCount();
+  const height = atHeight ?? await client.getBlockCount();
   const tip = await client.getBlockHash(height);
   const tipHeader = await client.getBlockHeader(tip, true);
   const tipIsPos = tipHeader.proof === 'pos' || isProofOfStake(tipHeader.version);
@@ -61,4 +61,42 @@ export async function getVergeMiningStatistics(client: VergeMiningRpc, lookback 
   return { height, hash: tip, fromHeight: lower, sampleBlocks: height - lower + 1,
     proof: tipIsPos ? 'pos' : 'pow', posBlocks,
     hashrateUnit: 'H/s', hashrateSource: 'getallnetworkhashps', algorithms: algorithms.map(a => stats[a]) };
+}
+
+/** @asyncUnsafe Historical estimates use explicit canonical PoW heights, including after activation. */
+export async function getHistoricalVergeMining(client: VergeMiningRpc, tipHeight: number, activationHeight?: number | null) {
+  let height = tipHeight;
+  const tip = await client.getBlockHash(tipHeight);
+  const isPos = (header: any): boolean => header.proof === 'pos' || isProofOfStake(header.version);
+  if (isPos(await client.getBlockHeader(tip, true))) {
+    if (activationHeight && activationHeight <= tipHeight) {
+      height = activationHeight - 1;
+    } else {
+      let low = 0;
+      let high = tipHeight;
+      while (high - low > 1) {
+        const middle = Math.floor((high + low) / 2);
+        if (isPos(await client.getBlockHeader(await client.getBlockHash(middle), true))) { high = middle; }
+        else { low = middle; }
+      }
+      height = low;
+    }
+  }
+  const summary = await getVergeMiningStatistics(client, 60, height);
+  if (summary.proof !== 'pow') { throw new Error('Historical mining anchor is not PoW'); }
+  const history: { height: number; time: number; rates: (number | null)[] }[] = [];
+  for (let at = height - Math.min(11, Math.floor(height / 10)) * 10; at <= height; at += 10) {
+    const blockHash = await client.getBlockHash(at);
+    const header = await client.getBlockHeader(blockHash, true);
+    if (isPos(header)) { throw new Error('Historic mining block is not PoW'); }
+    const rates = await client.getAllNetworkHashPs(120, at);
+    history.push({ height: at, time: header.time * 1000, rates: algorithms.map(algorithm => {
+      const rate = rates[coreRateKeys[algorithm]];
+      return typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? rate : null;
+    }) });
+  }
+  if (await client.getBlockHash(height) !== summary.hash || await client.getBlockHash(tipHeight) !== tip) {
+    throw new Error('Verge chain reorganized during historical mining query');
+  }
+  return { ...summary, history };
 }

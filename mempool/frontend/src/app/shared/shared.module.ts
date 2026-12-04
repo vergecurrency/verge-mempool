@@ -68,6 +68,7 @@ import { ServerHealthComponent } from '@components/server-health/server-health.c
 import { ServerStatusComponent } from '@components/server-health/server-status.component';
 import { FeesBoxComponent } from '@components/fees-box/fees-box.component';
 import { DifficultyComponent } from '@components/difficulty/difficulty.component';
+import { VergePosHealthComponent } from '@components/verge-pos-health/verge-pos-health.component';
 import { VergeMiningComponent } from '@components/verge-mining/verge-mining.component';
 import { DifficultyTooltipComponent } from '@components/difficulty/difficulty-tooltip.component';
 import { DifficultyMiningComponent } from '@components/difficulty-mining/difficulty-mining.component';
@@ -266,6 +267,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
   imports: [
     CommonModule,
     VergeMiningComponent,
+    VergePosHealthComponent,
     RouterModule,
     FormsModule,
     ReactiveFormsModule,
@@ -292,6 +294,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
   exports: [
     MenuComponent,
     VergeMiningComponent,
+    VergePosHealthComponent,
     RouterModule,
     ReactiveFormsModule,
     NgbNavModule,

@@ -86,6 +86,7 @@ JsonRPC.prototype.call = function (method, params) {
     request.setTimeout(this.opts.timeout || 30000, function () {
       if (cbCalled) {return;}
       cbCalled = true;
+      clearTimeout(reqTimeout);
       request.abort();
       const err = new Error('ESOCKETTIMEDOUT');
       // @ts-ignore
@@ -101,17 +102,27 @@ JsonRPC.prototype.call = function (method, params) {
     });
 
     request.on('response', (response) => {
-      clearTimeout(reqTimeout);
+      const responseLimit = this.opts.responseLimit;
+      if (!this.opts.responseLimit) { clearTimeout(reqTimeout); }
 
       // We need to buffer the response chunks in a nonblocking way.
       let buffer = '';
       response.on('data', function (chunk) {
+        if (cbCalled) { return; }
+        if (responseLimit && buffer.length + chunk.length > responseLimit) {
+          cbCalled = true;
+          clearTimeout(reqTimeout);
+          reject(new Error('RPC response exceeds the response limit'));
+          request.destroy();
+          return;
+        }
         buffer = buffer + chunk;
       });
       // When all the responses are finished, we decode the JSON and
       // depending on whether it's got a result or an error, we call
       // emitSuccess or emitError on the promise.
       response.on('end', () => {
+        clearTimeout(reqTimeout);
         let err;
 
         if (cbCalled) {return;}

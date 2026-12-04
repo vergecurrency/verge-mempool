@@ -2,7 +2,7 @@ import config from '../../config';
 const bitcoin = require('../../rpc-api/index');
 import { BitcoinRpcCredentials } from './bitcoin-api-abstract-factory';
 import { isVerge } from '../verge/runtime';
-import { parseVergeRpcJson } from '../verge/amounts';
+import { parseVergePosRpcJson, parseVergeRpcJson } from '../verge/amounts';
 import { adaptVergeRpcClient } from '../verge/rpc';
 
 const nodeRpcCredentials: BitcoinRpcCredentials = {
@@ -16,3 +16,13 @@ const nodeRpcCredentials: BitcoinRpcCredentials = {
 
 const client = new bitcoin.Client({ ...nodeRpcCredentials, parseResponse: isVerge ? parseVergeRpcJson : undefined });
 export default isVerge ? adaptVergeRpcClient(client) : client;
+
+/** Separate transport budget for the background PoS collector. */
+export function createVergeHealthRpc() {
+  return new bitcoin.Client({
+    ...nodeRpcCredentials,
+    timeout: Math.min(nodeRpcCredentials.timeout || 5000, 5000),
+    parseResponse: parseVergePosRpcJson,
+    responseLimit: 256 * 1024,
+  });
+}

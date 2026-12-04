@@ -217,3 +217,43 @@ copying the complete network index, including txstore/history/cache. A Windows
 testnet index cannot seed mainnet; a cross-OS copy needs an actual Linux reopen
 and query comparison. Core itself must be synchronized separately. No database
 or wallet is bundled in this release.
+
+## PQPoS network health
+
+The Verge dashboard switches from current PoW mining statistics after Core
+reports an active PoS tip. The final PoW block shows the upcoming transition.
+The historical mining page remains accessible and samples up to 12 canonical
+pre-fork hashrate estimates, spaced ten blocks apart. Individual block pages
+continue to render the proof recorded with that block.
+
+The backend polls the wallet-independent `getposnetworkstats` RPC about every
+15 seconds, including when the tip stalls. Requests for `/api/v1/pos/health`
+read only the collector cache. The RPC transport has a five-second per-call
+deadline and a response size limit. Failed collection backs off up to two
+minutes. Old daemons can fall back to `getposinfo` and canonical header proof
+for phase detection. Full PQPoS statistics require summary schema version 1.
+Optional aggregate UTXO balances come from the matching-tip index embedded in
+the summary. The UI displays disabled, catching-up, stale or unavailable index
+states without substituting zeros. Existing Core settings are sufficient and
+no wallet or bond enumeration is required.
+
+History uses a dedicated SQLite database so it also works with
+`DATABASE.ENABLED=false`. Node 22.12+ includes the required SQLite module.
+The backend creates and upgrades its own sidecar schema transactionally on
+startup. It does not migrate the existing MySQL schema or modify the Core or
+electrs databases. By default the database is `pos-health-NETWORK.sqlite` next
+to the peer history file. To choose another location, set
+`VERGE_POS_HEALTH_STORE_PATH` to an absolute path writable by the backend
+service. Use one writer per explorer instance and include this database in the
+persistent state backup. A storage failure leaves current health statistics
+available and marks history unavailable.
+
+The database retains seven days of observations at one sample per minute.
+The 1h, 24h and 7d charts use the newest observation in each one-, five- or
+30-minute bucket respectively. Chain-derived samples carry the network/genesis,
+height and hash. After a reorganization, the collector checks the retained
+anchors against Core and discards disconnected chain samples. Wall-clock
+observations describe the backing node at the time of collection and are kept
+separately. Counter reset or restart suppresses the next delta. Charts start
+with collection, leave missing intervals empty, and never reconstruct old
+balances from the current optional UTXO index.
