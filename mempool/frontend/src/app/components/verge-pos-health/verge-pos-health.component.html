@@ -7,9 +7,15 @@
     <div *ngIf="reading.phase === 'pow' && reading.rules.activationHeight !== null" class="small mt-2">
       PoS activation height {{ reading.rules.activationHeight | number }}.
     </div>
-    <section *ngIf="reading.phase !== 'pow'" class="card mt-3" aria-label="Verge PoS network health">
+    <section *ngIf="reading.phase !== 'pow'" class="card health-panel mt-4 mb-4" aria-label="Verge PoS network health">
       <div class="card-body">
-        <h2 class="h5 card-title">PQPoS network health</h2>
+        <header class="health-header">
+          <div>
+            <h2 class="h4 card-title mb-1">PQPoS network health</h2>
+            <p class="health-context mb-0">Block {{ reading.height | number }} · Observed {{ reading.observedAt | date:'shortTime' }}</p>
+          </div>
+          <a class="small" [routerLink]="miningRoute">Historical PoW mining and hashrate</a>
+        </header>
         <p class="small" *ngIf="reading.phase === 'transition'">
           The tip is the final PoW block. Core expects proof of stake for the next block.
         </p>
@@ -21,77 +27,91 @@
           <ul *ngIf="reading.observation?.flags?.length" class="text-warning small ps-3">
             <li *ngFor="let flag of reading.observation.flags">{{ flagLabels[flag] }}</li>
           </ul>
-          <h3 class="h6 mt-3">Confirmed bonds</h3>
-          <div class="table-responsive">
-            <table class="table table-sm">
-              <thead><tr><th scope="col">Lifecycle</th><th scope="col">Bonds</th><th scope="col">XVG</th></tr></thead>
-              <tbody><tr *ngFor="let group of bondLabels | keyvalue">
-                <th scope="row">{{ group.value }}</th><td>{{ display(chain.bonds[group.key].count) }}</td>
-                <td>{{ display(chain.bonds[group.key].amount) }}</td>
-              </tr></tbody>
-            </table>
+          <div class="health-details">
+            <section class="health-tile">
+              <h3 class="h6">Confirmed bonds</h3>
+              <div class="table-responsive">
+                <table class="table table-sm">
+                  <thead><tr><th scope="col">Lifecycle</th><th scope="col">Bonds</th><th scope="col">XVG</th></tr></thead>
+                  <tbody><tr *ngFor="let group of bondLabels | keyvalue">
+                    <th scope="row">{{ group.value }}</th><td>{{ display(chain.bonds[group.key].count) }}</td>
+                    <td>{{ display(chain.bonds[group.key].amount) }}</td>
+                  </tr></tbody>
+                </table>
+              </div>
+              <ng-container *ngIf="chain.snapshot as snapshot; else missingSnapshot">
+                <p class="small">Eligible snapshot · epoch {{ display(snapshot.epoch) }} · {{ display(snapshot.amount, 'XVG') }} in {{ display(snapshot.count) }} bonds.</p>
+                <p class="small">Share by bond outpoint · largest {{ display(snapshot.largest, '%') }} · top ten {{ display(snapshot.topTen, '%') }}.</p>
+              </ng-container>
+              <ng-template #missingSnapshot><p class="small">Eligible stake snapshot unavailable.</p></ng-template>
+            </section>
+            <section class="health-tile">
+              <h3 class="h6">Confirmed UTXO balances</h3>
+              <div *ngIf="chain.utxo as utxo; else indexUnavailable" class="table-responsive">
+                <table class="table table-sm">
+                  <thead><tr><th scope="col">Category</th><th scope="col">Outputs</th><th scope="col">XVG</th></tr></thead>
+                  <tbody><tr *ngFor="let group of utxoLabels | keyvalue">
+                    <th scope="row">{{ group.value }}</th><td>{{ display(utxo[group.key].count) }}</td>
+                    <td>{{ display(utxo[group.key].amount) }}</td>
+                  </tr></tbody>
+                </table>
+              </div>
+              <ng-template #indexUnavailable><p class="small">{{ indexLabels[reading.observation?.indexStatus] || 'UTXO index unavailable' }}.</p></ng-template>
+            </section>
+            <section class="health-tile">
+              <h3 class="h6">Block production and finality</h3>
+              <dl class="row small mb-2">
+                <dt class="col-6">Latest block interval</dt><dd class="col-6">{{ display(chain.interval, 's') }}</dd>
+                <dt class="col-6">Tip age / slot lag</dt><dd class="col-6">{{ display(reading.observation?.tipAge, 's') }} / {{ display(reading.observation?.slotLag, 'slots') }}</dd>
+                <dt class="col-6">Clock epoch / slot</dt><dd class="col-6">{{ display(reading.observation?.clockEpoch) }} / {{ display(reading.observation?.clockSlot) }}</dd>
+                <dt class="col-6">Tip epoch / slot</dt><dd class="col-6">{{ display(chain.tipEpoch) }} / {{ display(chain.tipSlot) }}</dd>
+                <dt class="col-6">Completed / missed slots</dt><dd class="col-6">{{ display(reading.observation?.completed) }} / {{ display(reading.observation?.missed) }}</dd>
+                <dt class="col-6">Slot occupancy</dt><dd class="col-6">{{ display(reading.observation?.occupancy, '%') }}</dd>
+                <dt class="col-6">Latest checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.latest) }}</dd>
+                <dt class="col-6">Justified checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.justified) }}</dd>
+                <dt class="col-6">Finalized checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.finalized) }}</dd>
+                <dt class="col-6">Finality lag</dt><dd class="col-6">{{ display(reading.observation?.finalityLag, 'epochs') }}</dd>
+                <dt class="col-6">Unfinalized blocks</dt><dd class="col-6">{{ display(chain.finality.unfinalized) }}</dd>
+              </dl>
+            </section>
+            <section class="health-tile">
+              <h3 class="h6">Checkpoint participation</h3>
+              <ng-container *ngIf="chain.voting as voting; else missingVoting">
+                <p class="small mb-1">{{ checkpoint(voting.target) }} · {{ display(voting.participation, '%') }} stored support on the best link.</p>
+                <p class="small mb-1">{{ display(voting.support, 'XVG') }} supported · {{ display(voting.quorum, 'XVG') }} required · {{ display(voting.eligible, 'XVG') }} eligible.</p>
+                <p class="small mb-1">{{ voting.reached === null ? 'Quorum unavailable' : voting.reached ? 'Quorum reached' : 'Quorum pending' }}.</p>
+                <p class="small text-secondary">Stored votes measure checkpoint support. Online stake is unavailable.</p>
+              </ng-container>
+              <ng-template #missingVoting><p class="small">Checkpoint participation unavailable.</p></ng-template>
+              <p class="small text-secondary mb-1" *ngIf="view.health.nodeCounterChange as delta">
+                Backing node since previous observation · {{ display(delta.replacements) }} replacements · {{ display(delta.disconnected) }} disconnected blocks.
+              </p>
+              <p class="small text-secondary">Core rules · {{ display(reading.rules.slotSeconds, 's per slot') }} · {{ display(reading.rules.epochSlots, 'slots per epoch') }}.</p>
+            </section>
           </div>
-          <ng-container *ngIf="chain.snapshot as snapshot; else missingSnapshot">
-            <p class="small">Eligible snapshot · epoch {{ display(snapshot.epoch) }} · {{ display(snapshot.amount, 'XVG') }} in {{ display(snapshot.count) }} bonds.</p>
-            <p class="small">Share by bond outpoint · largest {{ display(snapshot.largest, '%') }} · top ten {{ display(snapshot.topTen, '%') }}.</p>
-          </ng-container>
-          <ng-template #missingSnapshot><p class="small">Eligible stake snapshot unavailable.</p></ng-template>
-          <h3 class="h6 mt-3">Confirmed UTXO balances</h3>
-          <div *ngIf="chain.utxo as utxo; else indexUnavailable" class="table-responsive">
-            <table class="table table-sm">
-              <thead><tr><th scope="col">Category</th><th scope="col">Outputs</th><th scope="col">XVG</th></tr></thead>
-              <tbody><tr *ngFor="let group of utxoLabels | keyvalue">
-                <th scope="row">{{ group.value }}</th><td>{{ display(utxo[group.key].count) }}</td>
-                <td>{{ display(utxo[group.key].amount) }}</td>
-              </tr></tbody>
-            </table>
-          </div>
-          <ng-template #indexUnavailable><p class="small">{{ indexLabels[reading.observation?.indexStatus] || 'UTXO index unavailable' }}.</p></ng-template>
-          <h3 class="h6 mt-3">Block production and finality</h3>
-          <dl class="row small mb-2">
-            <dt class="col-6">Latest block interval</dt><dd class="col-6">{{ display(chain.interval, 's') }}</dd>
-            <dt class="col-6">Tip age / slot lag</dt><dd class="col-6">{{ display(reading.observation?.tipAge, 's') }} / {{ display(reading.observation?.slotLag, 'slots') }}</dd>
-            <dt class="col-6">Clock epoch / slot</dt><dd class="col-6">{{ display(reading.observation?.clockEpoch) }} / {{ display(reading.observation?.clockSlot) }}</dd>
-            <dt class="col-6">Tip epoch / slot</dt><dd class="col-6">{{ display(chain.tipEpoch) }} / {{ display(chain.tipSlot) }}</dd>
-            <dt class="col-6">Completed / missed slots</dt><dd class="col-6">{{ display(reading.observation?.completed) }} / {{ display(reading.observation?.missed) }}</dd>
-            <dt class="col-6">Slot occupancy</dt><dd class="col-6">{{ display(reading.observation?.occupancy, '%') }}</dd>
-            <dt class="col-6">Latest checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.latest) }}</dd>
-            <dt class="col-6">Justified checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.justified) }}</dd>
-            <dt class="col-6">Finalized checkpoint</dt><dd class="col-6">{{ checkpoint(chain.finality.finalized) }}</dd>
-            <dt class="col-6">Finality lag</dt><dd class="col-6">{{ display(reading.observation?.finalityLag, 'epochs') }}</dd>
-            <dt class="col-6">Unfinalized blocks</dt><dd class="col-6">{{ display(chain.finality.unfinalized) }}</dd>
-          </dl>
-          <h3 class="h6 mt-3">Checkpoint participation</h3>
-          <ng-container *ngIf="chain.voting as voting; else missingVoting">
-            <p class="small mb-1">{{ checkpoint(voting.target) }} · {{ display(voting.participation, '%') }} stored support on the best link.</p>
-            <p class="small mb-1">{{ display(voting.support, 'XVG') }} supported · {{ display(voting.quorum, 'XVG') }} required · {{ display(voting.eligible, 'XVG') }} eligible.</p>
-            <p class="small mb-1">{{ voting.reached === null ? 'Quorum unavailable' : voting.reached ? 'Quorum reached' : 'Quorum pending' }}.</p>
-            <p class="small text-secondary">Stored votes measure checkpoint support. Online stake is unavailable.</p>
-          </ng-container>
-          <ng-template #missingVoting><p class="small">Checkpoint participation unavailable.</p></ng-template>
-          <p class="small text-secondary mb-1" *ngIf="view.health.nodeCounterChange as delta">
-            Backing node since previous observation · {{ display(delta.replacements) }} replacements · {{ display(delta.disconnected) }} disconnected blocks.
-          </p>
-          <p class="small text-secondary">Core rules · {{ display(reading.rules.slotSeconds, 's per slot') }} · {{ display(reading.rules.epochSlots, 'slots per epoch') }}.</p>
-          <h3 class="h6 mt-3">Observed history</h3>
-          <div class="btn-group mb-2" aria-label="History range">
+          <div class="history-header">
+            <div>
+              <h3 class="h5 mb-1">Observed history</h3>
+              <p class="health-context mb-0">Missing observations appear as gaps.</p>
+            </div>
+            <div class="btn-group" role="group" aria-label="History range">
             <button *ngFor="let range of ranges" type="button" class="btn btn-sm btn-primary"
               [class.active]="selected.value === range" [attr.aria-pressed]="selected.value === range"
               (click)="selected.next(range)">{{ range }}</button>
-          </div>
-          <p class="small text-secondary">History starts when this explorer begins collecting. Missing samples appear as gaps.</p>
-          <div *ngIf="view.health.historyAvailable && view.health.history.length; else noHistory">
-            <div *ngFor="let chart of view.charts" class="mb-3">
-              <h4 class="h6">{{ chart.name }}</h4>
-              <div *ngIf="chart.options; else noMetric" echarts [options]="chart.options" style="height: 200px" role="img"
-                [attr.aria-label]="chart.name"></div>
-              <ng-template #noMetric><p class="small text-secondary">No observations in this range.</p></ng-template>
             </div>
+          </div>
+          <div *ngIf="view.health.historyAvailable && view.health.history.length; else noHistory" class="health-charts">
+            <section *ngFor="let chart of view.charts; let lead = first; trackBy: trackChart" class="health-tile chart-tile" [class.chart-lead]="lead">
+              <h4 class="h6 mb-1">{{ chart.name }}</h4>
+              <p class="health-context mb-1">{{ chart.description }}</p>
+              <div *ngIf="chart.options; else noMetric" echarts [options]="chart.options" class="health-chart" role="img"
+                [attr.aria-label]="chart.name"></div>
+              <ng-template #noMetric><p class="small text-secondary mt-3 mb-0">No observations in this range.</p></ng-template>
+            </section>
           </div>
           <ng-template #noHistory><p class="small">{{ view.health.historyAvailable ? 'No observations in this range.' : 'History temporarily unavailable.' }}</p></ng-template>
         </ng-container>
         <ng-template #unavailableSummary><p class="small" role="status">PQPoS statistics are unavailable from the backing node.</p></ng-template>
-        <a class="small" [routerLink]="miningRoute">Historical PoW mining and hashrate</a>
       </div>
     </section>
   </ng-container>

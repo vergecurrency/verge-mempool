@@ -16,7 +16,7 @@
           </tr></tbody>
         </table>
       </div>
-      <div *ngIf="chart$ | async as chart" echarts [options]="chart" style="height: 260px" role="img"
+      <div *ngIf="chart$ | async as chart" echarts [options]="chart" style="height: clamp(300px, 35vw, 420px)" role="img"
         aria-label="Historical Verge hashrate by mining algorithm"></div>
       <p class="small text-secondary mb-0">Per-algorithm estimates come from Verge Core. Hashrates from different algorithms are not combined.</p>
     </ng-container>

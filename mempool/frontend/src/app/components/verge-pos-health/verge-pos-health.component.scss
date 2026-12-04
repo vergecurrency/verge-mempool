@@ -1,0 +1,96 @@
+:host {
+  display: block;
+}
+
+.health-panel {
+  --health-accent: #47e8ff;
+  --health-border: rgba(123, 171, 206, .24);
+  --health-surface: rgba(13, 24, 47, .6);
+  border: 1px solid var(--health-border);
+  background-image: radial-gradient(ellipse at top right, rgba(36, 127, 175, .16), transparent 54%);
+}
+
+.health-panel > .card-body {
+  padding: clamp(.85rem, 3vw, 1.8rem);
+}
+
+.health-header,
+.history-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1.5rem;
+}
+
+.health-header {
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--health-border);
+}
+
+.health-header a {
+  color: var(--health-accent);
+}
+
+.health-context {
+  color: #aebed3;
+  font-size: .8rem;
+}
+
+.health-details,
+.health-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+}
+
+.health-tile {
+  min-width: 0;
+  padding: clamp(.75rem, 2vw, 1.15rem);
+  border: 1px solid var(--health-border);
+  border-radius: .75rem;
+  background: var(--health-surface);
+}
+
+.health-tile .table {
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.health-tile td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.health-tile th:not(:first-child) {
+  text-align: right;
+}
+
+.health-tile dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.history-header {
+  margin: 1.5rem 0 .8rem;
+}
+
+.health-chart {
+  height: clamp(270px, 30vw, 340px);
+}
+
+.chart-lead .health-chart {
+  height: clamp(300px, 36vw, 410px);
+}
+
+@media (min-width: 992px) {
+  .health-details,
+  .health-charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .chart-lead {
+    grid-column: 1 / -1;
+  }
+}

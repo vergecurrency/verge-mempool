@@ -16,6 +16,7 @@ import { healthCharts } from './verge-health-charts';
   providers: [provideEchartsCore({ echarts: () => import('@app/graphs/echarts').then(module => module.echarts) })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './verge-pos-health.component.html',
+  styleUrls: ['./verge-pos-health.component.scss'],
 })
 export class VergePosHealthComponent {
   readonly ranges: PosHealthRange[] = ['1h', '24h', '7d'];
@@ -47,6 +48,10 @@ export class VergePosHealthComponent {
   };
 
   constructor(private apiService: ApiService, public stateService: StateService) {}
+
+  trackChart(_index: number, chart: { name: string }): string {
+    return chart.name;
+  }
 
   display(value: number | string | null | undefined, unit = ''): string {
     return value == null ? 'Unavailable' : `${value}${unit ? ' ' + unit : ''}`;
