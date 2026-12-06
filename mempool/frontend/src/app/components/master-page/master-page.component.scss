@@ -294,6 +294,20 @@ nav {
   margin-right: 5px;
 }
 
+.verge-network-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 :host-context(.rtl-layout) {
   .current-network-svg {
     width: 20px;
