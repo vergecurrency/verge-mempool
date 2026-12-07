@@ -2,6 +2,8 @@
   #blockGraph
   [isLoading]="(isLoading$ | async) || !stateService.isBrowser"
   [resolution]="resolution"
+  [autofit]="autofit"
+  [capturePointer]="capturePointer"
   [blockLimit]="stateService.blockVSize / transactionAreaScale"
   [orientation]="timeLtr ? 'right' : 'left'"
   [flip]="true"

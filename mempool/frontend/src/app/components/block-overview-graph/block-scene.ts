@@ -224,7 +224,17 @@ export default class BlockScene {
   getTxAt(position: Position): TxView | void {
     if (this.layout) {
       const gridPosition = this.screenToGrid(position);
-      return this.layout.getTx(gridPosition);
+      const gridTx = this.layout.getTx(gridPosition);
+      if (gridTx) {
+        return gridTx;
+      }
+      // A transaction can be visible while its layout is transitioning.
+      // Check its drawn square when the grid lookup has no match.
+      return Object.values(this.txs).find(tx => {
+        const square = tx.screenPosition;
+        return square.s > 0 && position.x >= square.x && position.x < square.x + square.s &&
+          position.y >= square.y && position.y < square.y + square.s;
+      });
     } else {
       return null;
     }
@@ -460,7 +470,7 @@ export default class BlockScene {
 
   private screenToGrid(position: Position): Position {
     let x = position.x;
-    let y = this.height - position.y;
+    let y = position.y;
     let t;
 
     switch (this.orientation) {

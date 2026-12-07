@@ -345,6 +345,11 @@
   max-width: 410px;
   margin: auto;
 
+  > app-mempool-block-overview {
+    display: block;
+    width: 100%;
+  }
+
   @media (min-width: 768px) {
     max-height: 344px;
     max-width: 344px;

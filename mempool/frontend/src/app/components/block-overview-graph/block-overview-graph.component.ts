@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, HostListener, Input, Output, EventEmitter, NgZone, AfterViewInit, OnDestroy, OnChanges } from '@angular/core';
+import { Component, ElementRef, ViewChild, HostListener, Input, Output, EventEmitter, NgZone, ChangeDetectorRef, AfterViewInit, OnDestroy, OnChanges } from '@angular/core';
 import { TransactionStripped } from '@interfaces/node-api.interface';
 import { FastVertexArray } from '@components/block-overview-graph/fast-vertex-array';
 import BlockScene from '@components/block-overview-graph/block-scene';
@@ -49,6 +49,7 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
   @Input() isLoading: boolean;
   @Input() resolution: number;
   @Input() autofit: boolean = false;
+  @Input() capturePointer = false;
   @Input() blockLimit: number;
   @Input() orientation = 'left';
   @Input() flip = true;
@@ -120,6 +121,7 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
     readonly elRef: ElementRef,
     public stateService: StateService,
     private themeService: ThemeService,
+    private changeDetector: ChangeDetectorRef,
   ) {
     this.webGlEnabled = this.stateService.isBrowser && detectWebGL();
     this.vertexArray = new FastVertexArray(512, TxSprite.dataSize);
@@ -144,6 +146,12 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
           }
           this.loadedTheme = state.theme;
           this.scene.setColorFunction(this.getColorFunction());
+        });
+      }
+      if (this.capturePointer) {
+        this.ngZone.runOutsideAngular(() => {
+          document.addEventListener('pointermove', this.capturePointerMove, true);
+          document.addEventListener('pointerup', this.capturePointerUp, true);
         });
       }
     }
@@ -184,6 +192,10 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
   }
 
   ngOnDestroy(): void {
+    if (this.capturePointer && this.stateService.isBrowser) {
+      document.removeEventListener('pointermove', this.capturePointerMove, true);
+      document.removeEventListener('pointerup', this.capturePointerUp, true);
+    }
     if (this.animationFrameRequest) {
       cancelAnimationFrame(this.animationFrameRequest);
     }
@@ -532,7 +544,7 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
 
   @HostListener('pointerup', ['$event'])
   onClick(event) {
-    if (!this.canvas) {
+    if (!this.canvas || this.capturePointer) {
       return;
     }
     if (event.target === this.canvas.nativeElement && event.pointerType === 'touch') {
@@ -546,7 +558,7 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
 
   @HostListener('pointermove', ['$event'])
   onPointerMove(event) {
-    if (!this.canvas) {
+    if (!this.canvas || this.capturePointer) {
       return;
     }
     if (event.target === this.canvas.nativeElement) {
@@ -558,14 +570,66 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
 
   @HostListener('pointerleave', ['$event'])
   onPointerLeave(event) {
+    if (this.capturePointer) {
+      return;
+    }
     if (event.pointerType !== 'touch') {
       this.setPreviewTx(-1, -1, true);
     }
   }
 
+  private canvasPointerPosition(event: PointerEvent): Position | null {
+    if (!this.canvas?.nativeElement) {
+      return null;
+    }
+    const bounds = this.canvas.nativeElement.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX >= bounds.right ||
+        event.clientY < bounds.top || event.clientY >= bounds.bottom) {
+      return null;
+    }
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+
+  private capturePointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    const position = this.canvasPointerPosition(event);
+    if (position || this.hoverTx) {
+      this.ngZone.run(() => {
+        this.setPreviewTx(position?.x ?? -1, position?.y ?? -1, !position);
+        this.changeDetector.detectChanges();
+      });
+    }
+  };
+
+  private capturePointerUp = (event: PointerEvent): void => {
+    const position = this.canvasPointerPosition(event);
+    const target = event.target;
+    if (!position || (target instanceof Element && target.closest('a, button, input, select, textarea, [role="button"]'))) {
+      return;
+    }
+    this.ngZone.run(() => {
+      if (event.pointerType === 'touch') {
+        this.setPreviewTx(position.x, position.y, true);
+      } else {
+        this.onTxClick(position.x, position.y, event.shiftKey || event.ctrlKey || event.metaKey || event.button === 1);
+      }
+      this.changeDetector.detectChanges();
+    });
+  };
+
+  private scenePointerPosition(cssX: number, cssY: number): Position {
+    const canvas = this.canvas.nativeElement;
+    const bounds = canvas.getBoundingClientRect();
+    return {
+      x: cssX * canvas.width / bounds.width,
+      y: (bounds.height - cssY) * canvas.height / bounds.height,
+    };
+  }
+
   setPreviewTx(cssX: number, cssY: number, clicked: boolean = false) {
-    const x = cssX * window.devicePixelRatio;
-    const y = cssY * window.devicePixelRatio;
+    const { x, y } = this.scenePointerPosition(cssX, cssY);
     if (this.scene && (!this.selectedTx || clicked)) {
       this.tooltipPosition = {
         x: cssX,
@@ -643,8 +707,7 @@ export class BlockOverviewGraphComponent implements AfterViewInit, OnDestroy, On
 
   onTxClick(cssX: number, cssY: number, keyModifier: boolean = false) {
     if (this.scene) {
-      const x = cssX * window.devicePixelRatio;
-      const y = cssY * window.devicePixelRatio;
+      const { x, y } = this.scenePointerPosition(cssX, cssY);
       const selected = this.scene.getTxAt({ x, y });
       if (selected && selected.txid) {
         this.txClickEvent.emit({ tx: selected, keyModifier });
